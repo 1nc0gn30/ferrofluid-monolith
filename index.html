@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ferrofluid Horizon — Interactive Raymarched Magnetic Basin | #009</title>
+  <meta name="description" content="Drop up to 4 invisible electromagnets beneath a glass plinth and watch metallic ferrofluid spikes and ripples interfere in real time. Built with Three.js and a custom SDF raymarching fragment shader." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ferrofluid-horizon.netlify.app/" />
+  <meta name="theme-color" content="#07080b" />
+
+  <!-- OpenGraph -->
+  <meta property="og:title" content="Ferrofluid Horizon — Magnetic Liquid Spike Basin" />
+  <meta property="og:description" content="Drop up to 4 invisible electromagnets beneath a glass plinth and watch metallic ripples interfere in real time. Project #009 of 100 Websites in 30 Days." />
+  <meta property="og:url" content="https://ferrofluid-horizon.netlify.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ferrofluid Horizon" />
+  <meta property="og:image" content="https://ferrofluid-horizon.netlify.app/og-ferrofluid-horizon.jpg" />
+  <meta property="og:image:alt" content="Dark obsidian ferrofluid spikes erupting across a glass plinth above glowing dipole magnets" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@nealfraziertech" />
+  <meta name="twitter:creator" content="@1nc0gn30" />
+  <meta name="twitter:title" content="Ferrofluid Horizon — Raymarched SDF Magnetic Basin" />
+  <meta name="twitter:description" content="Interactive Three.js + GLSL SDF simulation: drag up to 4 virtual dipole poles beneath a glass plinth and sculpt metallic interference waves." />
+  <meta name="twitter:image" content="https://ferrofluid-horizon.netlify.app/og-ferrofluid-horizon.jpg" />
+  <meta name="twitter:image:alt" content="Dark obsidian ferrofluid spikes erupting across a glass plinth above glowing dipole magnets" />
+
+  <!-- Schema.org JSON-LD @graph -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Ferrofluid Horizon",
+        "alternateName": "Ferrofluid Horizon #009",
+        "url": "https://ferrofluid-horizon.netlify.app/",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "All",
+        "browserRequirements": "Requires WebGL and JavaScript",
+        "description": "Real-time Three.js and GLSL SDF raymarching simulation of a magnetic ferrofluid spike basin reacting to up to 4 draggable virtual dipole electromagnets beneath a glass plinth.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "creator": {
+          "@type": "Person",
+          "name": "Neal Frazier",
+          "alternateName": "@1nc0gn30",
+          "url": "https://www.nealfrazier.tech/autopilot-100"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Neal Frazier Tech",
+          "url": "https://nullai.tech"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does Ferrofluid Horizon simulate magnetic spikes in the browser?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It uses a single fullscreen Three.js quad driven by a custom GLSL raymarching signed distance field (SDF) fragment shader. Each of the 4 virtual dipole poles contributes a radial magnetic field potential, Rosensweig spike instability profile, and phase-shifted interference ripples that are raymarched in real time with studio PBR reflections and Fresnel thin-film iridescence."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I add, remove, and reverse the polarity of the electromagnets?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Tap empty glass inside the basin or use the Add Pole control to place up to 4 electromagnets. Each pole can be dragged smoothly beneath the plinth, switched between North (+) and South (−) polarity, tuned in field strength, or removed independently."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Ferrofluid Horizon free to use and does it send data to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ferrofluid Horizon is 100% free, open-access, and runs completely client-side inside your browser using WebGL and optional Web Audio synthesis. No personal data or simulation state is uploaded to any server."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <!-- Distinctive Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-void: #07080b;
+      --bg-panel: rgba(12, 14, 19, 0.78);
+      --bg-panel-solid: #0e1117;
+      --bg-elev: rgba(255, 255, 255, 0.045);
+      --bg-elev-hover: rgba(255, 255, 255, 0.09);
+      --border-hair: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text-main: #eef0f4;
+      --text-muted: #98a0ae;
+      --text-dim: #656e7d;
+      --accent-titanium: #d9c5a0;
+      --pole-n: #5eb0ff;
+      --pole-n-glow: rgba(94, 176, 255, 0.35);
+      --pole-s: #ff8e53;
+      --pole-s-glow: rgba(255, 142, 83, 0.35);
+      --font-display: 'Syne', sans-serif;
+      --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-panel: 0 20px 56px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-void);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-void);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Accessibility */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    button, input, a {
+      font-family: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent-titanium);
+      outline-offset: 2px;
+    }
+
+    /* Fullscreen Interactive Stage */
+    .stage-section {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 620px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #13161f 0%, #07080b 68%);
+    }
+
+    #gl-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #gl-canvas.mode-orbit {
+      cursor: grab;
+    }
+
+    #gl-canvas.mode-orbit:active {
+      cursor: grabbing;
+    }
+
+    /* Subtle edge vignette for legibility */
+    .stage-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(to bottom, rgba(7, 8, 11, 0.72) 0%, rgba(7, 8, 11, 0) 18%),
+        linear-gradient(to top, rgba(7, 8, 11, 0.85) 0%, rgba(7, 8, 11, 0) 24%);
+      z-index: 2;
+    }
+
+    /* Pole Overlay Layer */
+    .pole-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      overflow: hidden;
+    }
+
+    .pole-pin {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      margin-top: -22px;
+      border-radius: 999px;
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      background: rgba(10, 12, 17, 0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: grab;
+      transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.25s ease;
+      user-select: none;
+    }
+
+    .pole-pin:active {
+      cursor: grabbing;
+      transform: scale(1.1);
+    }
+
+    .pole-pin.north {
+      border-color: var(--pole-n);
+      color: #d7ecff;
+      box-shadow: 0 0 0 1px rgba(94, 176, 255, 0.2), 0 0 22px var(--pole-n-glow);
+    }
+
+    .pole-pin.south {
+      border-color: var(--pole-s);
+      color: #ffe3d3;
+      box-shadow: 0 0 0 1px rgba(255, 142, 83, 0.2), 0 0 22px var(--pole-s-glow);
+    }
+
+    .pole-pin.selected {
+      transform: scale(1.12);
+      border-width: 2px;
+      background: rgba(14, 18, 26, 0.8);
+    }
+
+    .pole-pin::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 999px;
+      border: 1px dashed currentColor;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .pole-pin.selected::after {
+      opacity: 0.45;
+    }
+
+    body.hud-hidden .pole-overlay,
+    body.hud-hidden .control-dock,
+    body.hud-hidden .stage-hint,
+    body.hud-hidden .telemetry-strip {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Top Header */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      pointer-events: none;
+    }
+
+    .brand-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(217, 197, 160, 0.16), rgba(14, 17, 23, 0.9));
+      border: 1px solid rgba(217, 197, 160, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(1rem, 2.2vw, 1.35rem);
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .badge-num {
+      color: var(--accent-titanium);
+      border: 1px solid rgba(217, 197, 160, 0.32);
+      background: rgba(217, 197, 160, 0.09);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hair);
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-elev-hover);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn.active {
+      border-color: var(--accent-titanium);
+      color: var(--accent-titanium);
+      background: rgba(217, 197, 160, 0.12);
+    }
+
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Telemetry Strip (Bottom-Left Desktop) */
+    .telemetry-strip {
+      position: absolute;
+      left: 20px;
+      bottom: 20px;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hair);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: opacity 0.25s ease;
+      pointer-events: auto;
+    }
+
+    .telemetry-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .telemetry-val {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .dot-live {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+    }
+
+    .stage-hint {
+      position: absolute;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 7;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(12, 14, 19, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Floating Instrument Control Dock */
+    .control-dock {
+      position: absolute;
+      top: 76px;
+      right: 20px;
+      z-index: 9;
+      width: 320px;
+      max-height: calc(100vh - 104px);
+      max-height: calc(100dvh - 104px);
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-lg);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hair);
+      box-shadow: var(--shadow-panel);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      overflow: hidden;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .control-dock.collapsed .dock-body {
+      display: none;
+    }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-hair);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .dock-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-titanium);
+    }
+
+    .dock-toggle {
+      min-width: 44px;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hair);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .dock-toggle:hover {
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+
+    .dock-body {
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Preset Chips */
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hair);
+      background: var(--bg-elev);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .chip-btn:hover {
+      background: var(--bg-elev-hover);
+      border-color: var(--border-strong);
+    }
+
+    .chip-btn.active {
+      border-color: var(--accent-titanium);
+      background: rgba(217, 197, 160, 0.13);
+      color: var(--accent-titanium);
+    }
+
+    /* Pole List */
+    .pole-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pole-card {
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hair);
+      background: rgba(255, 255, 255, 0.025);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .pole-card.selected {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    .pole-card.north.selected {
+      border-color: rgba(94, 176, 255, 0.58);
+    }
+
+    .pole-card.south.selected {
+      border-color: rgba(255, 142, 83, 0.58);
+    }
+
+    .pole-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pole-id {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .pole-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .pole-card.north .pole-dot {
+      background: var(--pole-n);
+      box-shadow: 0 0 8px var(--pole-n-glow);
+    }
+
+    .pole-card.south .pole-dot {
+      background: var(--pole-s);
+      box-shadow: 0 0 8px var(--pole-s-glow);
+    }
+
+    .pole-coords {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .pole-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .polarity-btn {
+      min-height: 36px;
+      min-width: 58px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hair);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-main);
+    }
+
+    .pole-card.north .polarity-btn {
+      color: var(--pole-n);
+      border-color: rgba(94, 176, 255, 0.35);
+      background: rgba(94, 176, 255, 0.08);
+    }
+
+    .pole-card.south .polarity-btn {
+      color: var(--pole-s);
+      border-color: rgba(255, 142, 83, 0.35);
+      background: rgba(255, 142, 83, 0.08);
+    }
+
+    .remove-btn {
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hair);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .remove-btn:hover {
+      color: #f87171;
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(248, 113, 113, 0.08);
+    }
+
+    .add-pole-btn {
+      min-height: 44px;
+      width: 100%;
+      border-radius: var(--radius-sm);
+      border: 1px dashed rgba(217, 197, 160, 0.42);
+      background: rgba(217, 197, 160, 0.06);
+      color: var(--accent-titanium);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .add-pole-btn:hover:not(:disabled) {
+      background: rgba(217, 197, 160, 0.13);
+      border-color: var(--accent-titanium);
+    }
+
+    .add-pole-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Sliders */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .slider-meta span:last-child {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: var(--accent-titanium);
+      border: 2px solid #0b0d12;
+      margin-top: -6px;
+      box-shadow: 0 0 10px rgba(217, 197, 160, 0.45);
+    }
+
+    input[type="range"]::-moz-range-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: var(--accent-titanium);
+      border: 2px solid #0b0d12;
+    }
+
+    /* Segmented Material Buttons */
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-hair);
+    }
+
+    .seg-btn {
+      min-height: 36px;
+      border-radius: 6px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text-main);
+    }
+
+    /* Toggle Actions Row */
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .action-btn {
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hair);
+      background: var(--bg-elev);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .action-btn:hover {
+      background: var(--bg-elev-hover);
+      border-color: var(--border-strong);
+    }
+
+    .action-btn.active {
+      border-color: var(--accent-titanium);
+      color: var(--accent-titanium);
+      background: rgba(217, 197, 160, 0.12);
+    }
+
+    /* Fallback Box */
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 20;
+      background: #07080b;
+      text-align: center;
+    }
+
+    .webgl-fallback.visible {
+      display: flex;
+    }
+
+    .fallback-card {
+      max-width: 440px;
+      padding: 28px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-hair);
+      background: var(--bg-panel-solid);
+    }
+
+    /* Editorial Notes Below Stage */
+    .notes-section {
+      position: relative;
+      z-index: 3;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 64px 24px 48px;
+    }
+
+    .notes-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border-hair);
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-titanium);
+      margin-bottom: 10px;
+    }
+
+    .notes-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+    }
+
+    .notes-lead {
+      max-width: 520px;
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 32px;
+    }
+
+    .spec-card {
+      padding: 22px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hair);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
+    }
+
+    .spec-idx {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-titanium);
+      margin-bottom: 10px;
+    }
+
+    .spec-card h3 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .spec-card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* FAQ */
+    .faq-block {
+      margin-top: 48px;
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    details.faq-item {
+      border: 1px solid var(--border-hair);
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.02);
+      overflow: hidden;
+    }
+
+    details.faq-item summary {
+      padding: 16px 20px;
+      min-height: 44px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 15px;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    details.faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.faq-item summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      color: var(--accent-titanium);
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    details.faq-item[open] summary::after {
+      content: "−";
+    }
+
+    details.faq-item p {
+      margin: 0;
+      padding: 0 20px 18px;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.65;
+      max-width: 780px;
+    }
+
+    /* Footer */
+    footer.site-footer {
+      border-top: 1px solid var(--border-hair);
+      margin-top: 32px;
+      padding: 32px 24px 48px;
+      background: #06070a;
+    }
+
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .footer-credit {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-link {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hair);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .footer-link:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-elev);
+    }
+
+    .footer-link.coffee {
+      border-color: rgba(217, 197, 160, 0.38);
+      background: rgba(217, 197, 160, 0.08);
+      color: var(--accent-titanium);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .spec-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .stage-hint {
+        display: none;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .top-bar {
+        padding: 12px 12px;
+      }
+      .brand-sub .hide-mobile {
+        display: none;
+      }
+      .icon-btn .btn-label {
+        display: none;
+      }
+      .icon-btn {
+        padding: 0 11px;
+        min-width: 44px;
+        justify-content: center;
+      }
+      .telemetry-strip {
+        left: 12px;
+        top: 64px;
+        bottom: auto;
+        padding: 7px 10px;
+        gap: 10px;
+        font-size: 10px;
+      }
+      .control-dock {
+        top: auto;
+        right: 12px;
+        left: 12px;
+        bottom: 12px;
+        width: auto;
+        max-height: 48dvh;
+      }
+      .spec-grid {
+        grid-template-columns: 1fr;
+      }
+      .notes-section {
+        padding: 44px 16px 32px;
+      }
+      .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .footer-links {
+        width: 100%;
+      }
+      .footer-link {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Full-Viewport Interactive WebGL Stage -->
+    <section class="stage-section" aria-label="Interactive Ferrofluid Horizon WebGL Basin">
+      <canvas id="gl-canvas" role="img" aria-label="Raymarched 3D ferrofluid basin on a glass plinth responding to draggable virtual electromagnets"></canvas>
+      <div class="stage-vignette" aria-hidden="true"></div>
+      <div class="pole-overlay" id="pole-overlay" aria-label="Draggable electromagnet dipole handles"></div>
+
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d9c5a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Ferrofluid Horizon dipole icon">
+              <title>Ferrofluid Horizon Logo</title>
+              <circle cx="12" cy="12" r="9" opacity="0.4"></circle>
+              <path d="M12 4v5m0 6v5M4 12h5m6 0h5"></path>
+              <circle cx="12" cy="12" r="2.2" fill="#d9c5a0"></circle>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">Ferrofluid Horizon</h1>
+            <div class="brand-sub">
+              <span class="badge-num">#009 · DAY 03</span>
+              <span class="hide-mobile">SDF Raymarched Dipole Basin</span>
+            </div>
+          </div>
+        </div>
+
+        <nav class="top-actions" aria-label="Viewport controls">
+          <button type="button" class="icon-btn" id="btn-mode-toggle" title="Switch between dragging poles and orbiting camera" aria-label="Switch interaction mode">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M3 12h3m12 0h3M12 3v3m0 12v3"></path>
+            </svg>
+            <span class="btn-label" id="mode-label">Mode: Poles</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-hud-toggle" title="Hide or show HUD overlay" aria-label="Toggle HUD overlay">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span class="btn-label" id="hud-label">Hide HUD</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-snapshot" title="Export PNG snapshot" aria-label="Export PNG snapshot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span class="btn-label">Capture</span>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Live Telemetry -->
+      <div class="telemetry-strip" aria-live="polite">
+        <div class="telemetry-item">
+          <span class="dot-live" aria-hidden="true"></span>
+          <span>FPS</span>
+          <span class="telemetry-val" id="stat-fps">--</span>
+        </div>
+        <div class="telemetry-item">
+          <span>POLES</span>
+          <span class="telemetry-val" id="stat-poles">3/4</span>
+        </div>
+        <div class="telemetry-item">
+          <span>FLUX</span>
+          <span class="telemetry-val" id="stat-flux">0.00 T</span>
+        </div>
+      </div>
+
+      <div class="stage-hint">Drag poles beneath glass · Tap empty basin to add · Right-drag or toggle Orbit to rotate</div>
+
+      <!-- Control Dock -->
+      <aside class="control-dock" id="control-dock" aria-label="Electromagnet and fluid controls">
+        <div class="dock-header">
+          <span class="dock-title">Dipole Instrument</span>
+          <button type="button" class="dock-toggle" id="btn-dock-collapse" aria-expanded="true" aria-controls="dock-body">Hide</button>
+        </div>
+
+        <div class="dock-body" id="dock-body">
+          <!-- Presets -->
+          <div class="panel-section">
+            <div class="section-label">
+              <span>Magnetic Geometry</span>
+              <span>Presets</span>
+            </div>
+            <div class="chip-grid" role="group" aria-label="Magnetic pole presets">
+              <button type="button" class="chip-btn active" data-preset="quad">Quadrupole</button>
+              <button type="button" class="chip-btn" data-preset="bridge">N/S Bridge</button>
+              <button type="button" class="chip-btn" data-preset="repulse">Repulsion Gap</button>
+              <button type="button" class="chip-btn" data-preset="triad">Harmonic Triad</button>
+            </div>
+          </div>
+
+          <!-- Active Poles -->
+          <div class="panel-section">
+            <div class="section-label">
+              <span>Electromagnets</span>
+              <span id="pole-count-label">4 / 4 Active</span>
+            </div>
+            <div class="pole-list" id="pole-list"></div>
+            <button type="button" class="add-pole-btn" id="btn-add-pole">+ Drop Electromagnet</button>
+          </div>
+
+          <!-- Fluid Tuning -->
+          <div class="panel-section">
+            <div class="section-label">
+              <span>Fluid Parameters</span>
+              <span>SDF Shader</span>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="slider-spike">Spike Tension</label>
+                <span id="val-spike">1.15</span>
+              </div>
+              <input type="range" id="slider-spike" min="0.4" max="2.0" step="0.01" value="1.15" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="slider-ripple">Ripple Coupling</label>
+                <span id="val-ripple">1.00</span>
+              </div>
+              <input type="range" id="slider-ripple" min="0.0" max="1.8" step="0.01" value="1.00" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="slider-speed">Wave Speed</label>
+                <span id="val-speed">1.00x</span>
+              </div>
+              <input type="range" id="slider-speed" min="0.0" max="2.2" step="0.05" value="1.00" />
+            </div>
+          </div>
+
+          <!-- Surface Finish -->
+          <div class="panel-section">
+            <div class="section-label">
+              <span>Surface Finish</span>
+              <span>BRDF</span>
+            </div>
+            <div class="seg-row" role="group" aria-label="Ferrofluid surface finish">
+              <button type="button" class="seg-btn active" data-finish="0">Mercury</button>
+              <button type="button" class="seg-btn" data-finish="1">Oil-Slick</button>
+              <button type="button" class="seg-btn" data-finish="2">Obsidian</button>
+            </div>
+          </div>
+
+          <!-- Utility Toggles -->
+          <div class="panel-section">
+            <div class="toggle-grid">
+              <button type="button" class="action-btn active" id="btn-auto-orbit" aria-pressed="true">Auto-Drift</button>
+              <button type="button" class="action-btn active" id="btn-flux-lines" aria-pressed="true">Flux Rings</button>
+              <button type="button" class="action-btn" id="btn-audio" aria-pressed="false">Audio Off</button>
+              <button type="button" class="action-btn" id="btn-reset">Reset View</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- WebGL Fallback -->
+      <div class="webgl-fallback" id="webgl-fallback" role="alert">
+        <div class="fallback-card">
+          <h2 style="font-family:var(--font-display);margin-top:0;">WebGL Unavailable</h2>
+          <p style="color:var(--text-muted);line-height:1.6;">Ferrofluid Horizon requires WebGL to run its real-time SDF raymarching shader. Please enable hardware acceleration or use a modern browser.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Notes & FAQ Below the Stage -->
+    <section class="notes-section" aria-labelledby="notes-heading">
+      <div class="notes-header">
+        <div>
+          <div class="eyebrow">Project #009 · 100 Websites in 30 Days</div>
+          <h2 class="notes-title" id="notes-heading">Field notes on raymarched magnetism.</h2>
+        </div>
+        <p class="notes-lead">
+          A thick optical glass plinth suspends colloidal magnetite oil above four movable dipole coils. Every crest, valley, and hyperbolic trench is evaluated per pixel inside a single GLSL signed distance field.
+        </p>
+      </div>
+
+      <div class="spec-grid">
+        <article class="spec-card">
+          <div class="spec-idx">01 / INSTABILITY</div>
+          <h3>Rosensweig Spike Synthesis</h3>
+          <p>Normal-field instability is approximated by modulating concentric magnetic potential wells with angular harmonic lobes, producing sharp faceted peaks that lean toward stronger dipole gradients.</p>
+        </article>
+        <article class="spec-card">
+          <div class="spec-idx">02 / INTERFERENCE</div>
+          <h3>Signed Dipole Coupling</h3>
+          <p>Each electromagnet carries a polarity (+1 North or −1 South) and independent strength. Like poles carve crisp zero-flux repulsion channels; opposite poles bridge into taut metallic ridges.</p>
+        </article>
+        <article class="spec-card">
+          <div class="spec-idx">03 / OPTICS</div>
+          <h3>Glass Plinth & Thin-Film Sheen</h3>
+          <p>The raymarcher combines metallic Fresnel reflections, studio horizon softboxes, edge-clipped optical glass walls, soft shadows, and ambient occlusion without polygon meshes or external textures.</p>
+        </article>
+      </div>
+
+      <div class="faq-block">
+        <div class="eyebrow">Frequently Asked</div>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>How does Ferrofluid Horizon simulate magnetic spikes in the browser?</summary>
+            <p>A fullscreen Three.js quad runs a custom GLSL raymarching signed distance field (SDF) fragment shader. Each of the 4 virtual dipole poles contributes radial magnetic potential, Rosensweig spike instability, and phase-shifted interference ripples shaded with procedural studio reflections and Fresnel thin-film iridescence.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I add, remove, and reverse the polarity of the electromagnets?</summary>
+            <p>Yes. Tap empty space inside the basin or click “+ Drop Electromagnet” to place up to 4 coils. Drag any pin smoothly under the glass, toggle between North (+) and South (−) polarity, tune individual coil strength, or remove poles independently.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Is Ferrofluid Horizon free to use and does it send data to a server?</summary>
+            <p>Everything runs 100% free and client-side in your browser using WebGL and optional Web Audio synthesis. Zero paywalls, zero tracking cookies, and zero backend dependencies.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-credit">Engineered by Neal Frazier Tech (@1nc0gn30) • NullAI Platform</div>
+      <div class="footer-links">
+        <a class="footer-link" href="https://www.nealfrazier.tech/autopilot-100" target="_blank" rel="noopener noreferrer">Autopilot 100</a>
+        <a class="footer-link" href="https://x.com/nealfraziertech" target="_blank" rel="noopener noreferrer">@nealfraziertech</a>
+        <a class="footer-link coffee" href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer">☕ Buy Us a Coffee</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Three.js CDN -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js" crossorigin="anonymous"></script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // --- DOM References ---
+    const canvas = document.getElementById('gl-canvas');
+    const fallbackEl = document.getElementById('webgl-fallback');
+    const poleOverlay = document.getElementById('pole-overlay');
+    const poleListEl = document.getElementById('pole-list');
+    const poleCountLabel = document.getElementById('pole-count-label');
+    const btnAddPole = document.getElementById('btn-add-pole');
+    const btnModeToggle = document.getElementById('btn-mode-toggle');
+    const modeLabel = document.getElementById('mode-label');
+    const btnHudToggle = document.getElementById('btn-hud-toggle');
+    const hudLabel = document.getElementById('hud-label');
+    const btnSnapshot = document.getElementById('btn-snapshot');
+    const btnDockCollapse = document.getElementById('btn-dock-collapse');
+    const controlDock = document.getElementById('control-dock');
+    const btnAutoOrbit = document.getElementById('btn-auto-orbit');
+    const btnFluxLines = document.getElementById('btn-flux-lines');
+    const btnAudio = document.getElementById('btn-audio');
+    const btnReset = document.getElementById('btn-reset');
+    const sliderSpike = document.getElementById('slider-spike');
+    const sliderRipple = document.getElementById('slider-ripple');
+    const sliderSpeed = document.getElementById('slider-speed');
+    const valSpike = document.getElementById('val-spike');
+    const valRipple = document.getElementById('val-ripple');
+    const valSpeed = document.getElementById('val-speed');
+    const statFps = document.getElementById('stat-fps');
+    const statPoles = document.getElementById('stat-poles');
+    const statFlux = document.getElementById('stat-flux');
+    const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
+    const finishBtns = Array.from(document.querySelectorAll('[data-finish]'));
+
+    if (typeof THREE === 'undefined') {
+      fallbackEl.classList.add('visible');
+      return;
+    }
+
+    // --- Simulation State ---
+    const MAX_POLES = 4;
+    const BASIN_RADIUS = 1.95;
+
+    const PRESETS = {
+      quad: [
+        { x: -0.92, z: -0.78, strength: 1.35, polarity: 1, phase: 0.0 },
+        { x:  0.92, z: -0.78, strength: 1.35, polarity: -1, phase: 1.57 },
+        { x:  0.92, z:  0.78, strength: 1.35, polarity: 1, phase: 3.14 },
+        { x: -0.92, z:  0.78, strength: 1.35, polarity: -1, phase: 4.71 }
+      ],
+      bridge: [
+        { x: -0.88, z: 0.0, strength: 1.75, polarity: 1, phase: 0.0 },
+        { x:  0.88, z: 0.0, strength: 1.75, polarity: -1, phase: 3.14 }
+      ],
+      repulse: [
+        { x: -0.72, z: 0.0, strength: 1.65, polarity: 1, phase: 0.0 },
+        { x:  0.72, z: 0.0, strength: 1.65, polarity: 1, phase: 0.0 }
+      ],
+      triad: [
+        { x:  0.00, z: -0.95, strength: 1.45, polarity: 1, phase: 0.0 },
+        { x:  0.86, z:  0.55, strength: 1.40, polarity: -1, phase: 2.09 },
+        { x: -0.86, z:  0.55, strength: 1.40, polarity: 1, phase: 4.18 }
+      ]
+    };
+
+    const state = {
+      poles: [],
+      selectedId: null,
+      nextId: 1,
+      spikeTension: 1.15,
+      rippleCoupling: 1.00,
+      waveSpeed: 1.00,
+      finish: 0,
+      autoDrift: true,
+      showFlux: true,
+      hudHidden: false,
+      orbitMode: false,
+      camYaw: 0.58,
+      camPitch: 0.64,
+      camDist: 6.15,
+      targetYaw: 0.58,
+      targetPitch: 0.64,
+      targetDist: 6.15,
+      simTime: 0,
+      audioOn: false
+    };
+
+    // --- Optional Web Audio Harmonic Resonator ---
+    let audioCtx = null;
+    let oscA = null;
+    let oscB = null;
+    let masterGain = null;
+    let filterNode = null;
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      oscA = audioCtx.createOscillator();
+      oscB = audioCtx.createOscillator();
+      filterNode = audioCtx.createBiquadFilter();
+      masterGain = audioCtx.createGain();
+
+      oscA.type = 'sine';
+      oscB.type = 'triangle';
+      oscA.frequency.value = 55;
+      oscB.frequency.value = 110.4;
+
+      filterNode.type = 'lowpass';
+      filterNode.frequency.value = 220;
+      filterNode.Q.value = 4.2;
+
+      masterGain.gain.value = 0.0;
+
+      oscA.connect(filterNode);
+      oscB.connect(filterNode);
+      filterNode.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      oscA.start();
+      oscB.start();
+    }
+
+    function playClick(freq = 320, dur = 0.06) {
+      if (!state.audioOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq, now);
+      o.frequency.exponentialRampToValueAtTime(freq * 0.6, now + dur);
+      g.gain.setValueAtTime(0.055, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start(now);
+      o.stop(now + dur + 0.02);
+    }
+
+    function updateAudioModulation(totalFlux) {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const targetGain = state.audioOn ? Math.min(0.09, 0.02 + totalFlux * 0.012) : 0.0;
+      masterGain.gain.setTargetAtTime(targetGain, now, 0.08);
+      if (state.audioOn) {
+        const base = 48 + Math.min(40, totalFlux * 6.5);
+        oscA.frequency.setTargetAtTime(base, now, 0.12);
+        oscB.frequency.setTargetAtTime(base * 2.012 + state.spikeTension * 4.0, now, 0.12);
+        filterNode.frequency.setTargetAtTime(160 + totalFlux * 70 + state.rippleCoupling * 90, now, 0.1);
+      }
+    }
+
+    // --- Three.js Renderer Setup ---
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: false,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: true
+      });
+    } catch (e) {
+      fallbackEl.classList.add('visible');
+      return;
+    }
+
+    const scene = new THREE.Scene();
+    const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    const uniforms = {
+      uResolution: { value: new THREE.Vector2(1, 1) },
+      uTime: { value: 0 },
+      uCamPos: { value: new THREE.Vector3(0, 3.8, 4.8) },
+      uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+      uCamUp: { value: new THREE.Vector3(0, 1, 0) },
+      uCamForward: { value: new THREE.Vector3(0, 0, -1) },
+      uPoles: {
+        value: [
+          new THREE.Vector4(0, 0, 0, 1),
+          new THREE.Vector4(0, 0, 0, -1),
+          new THREE.Vector4(0, 0, 0, 1),
+          new THREE.Vector4(0, 0, 0, -1)
+        ]
+      },
+      uPoleCount: { value: 0 },
+      uSpikeTension: { value: state.spikeTension },
+      uRippleCoupling: { value: state.rippleCoupling },
+      uFinish: { value: state.finish },
+      uShowFlux: { value: 1.0 },
+      uSelectedIdx: { value: -1.0 }
+    };
+
+    const vertexShader = `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }
+    `;
+
+    const fragmentShader = `
+      precision highp float;
+
+      uniform vec2 uResolution;
+      uniform float uTime;
+      uniform vec3 uCamPos;
+      uniform vec3 uCamRight;
+      uniform vec3 uCamUp;
+      uniform vec3 uCamForward;
+      uniform vec4 uPoles[4];
+      uniform int uPoleCount;
+      uniform float uSpikeTension;
+      uniform float uRippleCoupling;
+      uniform float uFinish;
+      uniform float uShowFlux;
+      uniform float uSelectedIdx;
+
+      varying vec2 vUv;
+
+      const float PI = 3.14159265359;
+      const float BASIN_R = 2.02;
+      const float FLUID_BASE = 0.03;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float sdRoundBox(vec3 p, vec3 b, float r) {
+        vec3 q = abs(p) - b;
+        return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+      }
+
+      float sdCylinder(vec3 p, float r, float h) {
+        vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h);
+        return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+      }
+
+      // Compute magnetic potential, spike height, and signed interference at XZ point
+      vec3 evalField(vec2 xz) {
+        float magAbs = 0.0;
+        float magSigned = 0.0;
+        float ripple = 0.0;
+        float spikeAccum = 0.0;
+
+        for (int i = 0; i < 4; i++) {
+          if (i >= uPoleCount) break;
+          vec4 pole = uPoles[i];
+          vec2 dVec = xz - pole.xy;
+          float d2 = dot(dVec, dVec);
+          float d = sqrt(d2 + 0.0004);
+          float s = pole.z;
+          float pol = pole.w;
+
+          float influence = s / (d2 * 1.45 + 0.14);
+          float localFalloff = exp(-d2 * 1.35) * s;
+
+          magAbs += influence;
+          magSigned += influence * pol;
+
+          // Concentric wave ripples modulated by polarity
+          float wave = sin(d * 17.5 - uTime * 3.1 + pol * 1.2) * exp(-d * 1.15) * s;
+          ripple += wave * pol;
+
+          // Rosensweig spike instability: crisp angular lobes around each coil
+          float ang = atan(dVec.y, dVec.x);
+          float lobes1 = 0.5 + 0.5 * cos(ang * 6.0 + uTime * 0.45 * pol + d * 4.2);
+          float lobes2 = 0.5 + 0.5 * cos(d * 21.0 - uTime * 1.2);
+          float peak = pow(max(0.0, lobes1 * 0.62 + lobes2 * 0.38), 1.65);
+
+          // Central mound + ring of spikes
+          float core = exp(-d2 * 9.5) * 0.52;
+          float crown = smoothstep(0.08, 0.34, d) * exp(-(d - 0.36) * (d - 0.36) * 14.0) * peak * 1.15;
+          float secondary = smoothstep(0.32, 0.62, d) * exp(-(d - 0.72) * (d - 0.72) * 9.0) * (0.5 + 0.5 * sin(ang * 10.0 - d * 6.0 + uTime * 0.6)) * 0.55;
+
+          spikeAccum += (core + crown + secondary) * localFalloff;
+        }
+
+        // Hyperbolic repulsion trench vs attraction bridge boost
+        float cancel = abs(magAbs - abs(magSigned));
+        float bridge = smoothstep(0.2, 2.2, cancel) * 0.14;
+
+        // Global fine interference spikes where waves cross
+        float crossSpike = pow(max(0.0, abs(ripple) * 0.65), 1.55) * 0.24 * uRippleCoupling;
+        float h = FLUID_BASE
+          + min(0.88, spikeAccum * 0.56 * uSpikeTension)
+          + ripple * 0.048 * uRippleCoupling
+          + crossSpike
+          + bridge * uSpikeTension * 0.5;
+
+        // Soft meniscus lift right at the basin rim
+        float r = length(xz);
+        float rim = smoothstep(BASIN_R - 0.32, BASIN_R, r);
+        h = mix(h, h + 0.032, rim * 0.85);
+
+        return vec3(h, magAbs, magSigned);
+      }
+
+      // Scene SDF: matID 1 = ferrofluid, 2 = glass plinth, 3 = obsidian table/chassis, 4 = metallic bezel
+      vec2 mapScene(vec3 p) {
+        // Table plane
+        float dFloor = p.y + 0.62;
+        vec2 res = vec2(dFloor, 3.0);
+
+        // Sub-plinth base (dark anodized aluminum)
+        float dBase = sdRoundBox(p - vec3(0.0, -0.44, 0.0), vec3(2.42, 0.16, 2.42), 0.08);
+        if (dBase < res.x) res = vec2(dBase, 4.0);
+
+        // Optical glass plinth block
+        float dGlassOuter = sdRoundBox(p - vec3(0.0, -0.14, 0.0), vec3(2.26, 0.18, 2.26), 0.06);
+        float dBasinCut = sdCylinder(p - vec3(0.0, 0.04, 0.0), BASIN_R, 0.18);
+        float dGlass = max(dGlassOuter, -dBasinCut);
+        if (dGlass < res.x) res = vec2(dGlass, 2.0);
+
+        // Ferrofluid surface bounded by circular basin
+        float rXZ = length(p.xz);
+        float dFluid = 1e5;
+        if (rXZ < BASIN_R + 0.35 && p.y < 1.25 && p.y > -0.35) {
+          float h = evalField(p.xz).x;
+          // Lip scaling to keep heightfield Lipschitz safe
+          float dTop = (p.y - h) * 0.56;
+          float dWall = rXZ - (BASIN_R - 0.01);
+          float dBottom = -0.12 - p.y;
+          dFluid = max(dTop, max(dWall, dBottom));
+        } else {
+          // Bounding cylinder proxy when far away
+          dFluid = max(rXZ - (BASIN_R - 0.01), abs(p.y - 0.25) - 0.55);
+        }
+        if (dFluid < res.x) res = vec2(dFluid, 1.0);
+
+        return res;
+      }
+
+      vec3 calcNormal(vec3 p) {
+        vec2 e = vec2(0.0028, -0.0028);
+        return normalize(
+          e.xyy * mapScene(p + e.xyy).x +
+          e.yyx * mapScene(p + e.yyx).x +
+          e.yxy * mapScene(p + e.yxy).x +
+          e.xxx * mapScene(p + e.xxx).x
+        );
+      }
+
+      vec3 calcFluidNormal(vec2 xz) {
+        float eps = 0.0065;
+        float hL = evalField(xz - vec2(eps, 0.0)).x;
+        float hR = evalField(xz + vec2(eps, 0.0)).x;
+        float hD = evalField(xz - vec2(0.0, eps)).x;
+        float hU = evalField(xz + vec2(0.0, eps)).x;
+        return normalize(vec3(hL - hR, 2.0 * eps, hD - hU));
+      }
+
+      float softShadow(vec3 ro, vec3 rd) {
+        float res = 1.0;
+        float t = 0.03;
+        for (int i = 0; i < 20; i++) {
+          float h = mapScene(ro + rd * t).x;
+          res = min(res, 10.0 * h / t);
+          t += clamp(h, 0.03, 0.22);
+          if (res < 0.02 || t > 5.0) break;
+        }
+        return clamp(res, 0.0, 1.0);
+      }
+
+      float calcAO(vec3 pos, vec3 nor) {
+        float occ = 0.0;
+        float sca = 1.0;
+        for (int i = 0; i < 4; i++) {
+          float h = 0.025 + 0.08 * float(i);
+          float d = mapScene(pos + h * nor).x;
+          occ += (h - d) * sca;
+          sca *= 0.72;
+        }
+        return clamp(1.0 - 2.6 * occ, 0.0, 1.0);
+      }
+
+      // Procedural Studio Softbox Environment
+      vec3 envMap(vec3 rd) {
+        float y = rd.y;
+        vec3 base = mix(vec3(0.02, 0.025, 0.035), vec3(0.075, 0.085, 0.115), smoothstep(-0.2, 0.75, y));
+
+        // Crisp warm titanium horizon strip
+        float horizonBand = exp(-pow((y - 0.11) * 9.5, 2.0));
+        base += vec3(0.95, 0.84, 0.66) * horizonBand * 0.95;
+
+        // Overhead studio softbox bar
+        vec3 keyDir = normalize(vec3(0.42, 0.82, -0.35));
+        float keyBox = smoothstep(0.91, 0.985, dot(rd, keyDir));
+        base += vec3(1.15, 1.12, 1.08) * keyBox * 2.1;
+
+        // Cool cobalt side rim light
+        vec3 rimDir = normalize(vec3(-0.85, 0.32, 0.4));
+        float rimGlow = pow(max(0.0, dot(rd, rimDir)), 8.0);
+        base += vec3(0.32, 0.62, 1.0) * rimGlow * 0.95;
+
+        // Subtle molten copper fill
+        vec3 warmDir = normalize(vec3(0.82, 0.24, 0.52));
+        float warmGlow = pow(max(0.0, dot(rd, warmDir)), 10.0);
+        base += vec3(1.0, 0.56, 0.28) * warmGlow * 0.52;
+
+        return base;
+      }
+
+      // Thin-film iridescence tint for oil-slick mode
+      vec3 thinFilm(float cosTheta, float shift) {
+        float t = cosTheta * 5.2 + shift;
+        return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+      }
+
+      // Glowing dipole rings visible beneath glass plinth
+      vec3 evalUnderGlow(vec2 xz) {
+        vec3 glow = vec3(0.0);
+        for (int i = 0; i < 4; i++) {
+          if (i >= uPoleCount) break;
+          vec4 pole = uPoles[i];
+          float d = length(xz - pole.xy);
+          float s = pole.z;
+          vec3 col = pole.w > 0.0 ? vec3(0.28, 0.64, 1.0) : vec3(1.0, 0.48, 0.22);
+
+          float core = exp(-d * d * 24.0) * 0.72 * s;
+          float ring1 = exp(-pow((d - 0.26) * 28.0, 2.0)) * 0.55;
+          float ring2 = exp(-pow((d - 0.52 - 0.05 * sin(uTime * 2.2 + float(i))) * 22.0, 2.0)) * 0.28;
+          float isSel = (abs(float(i) - uSelectedIdx) < 0.25) ? 1.45 : 1.0;
+          glow += col * (core + ring1 + ring2) * isSel;
+        }
+        return glow;
+      }
+
+      void main() {
+        vec2 ndc = (gl_FragCoord.xy - 0.5 * uResolution) / min(uResolution.x, uResolution.y);
+        vec3 ro = uCamPos;
+        vec3 rd = normalize(uCamForward + ndc.x * uCamRight * 1.18 + ndc.y * uCamUp * 1.18);
+
+        // Background studio backdrop
+        vec3 col = mix(vec3(0.024, 0.028, 0.038), vec3(0.068, 0.075, 0.098), smoothstep(-0.6, 0.75, rd.y));
+        float bgGlow = exp(-length(ndc * vec2(0.85, 1.25)) * 1.75);
+        col += vec3(0.11, 0.095, 0.075) * bgGlow * 0.48;
+
+        // Raymarch
+        float t = 0.0;
+        float mat = 0.0;
+        bool hit = false;
+        vec3 pos = ro;
+
+        for (int i = 0; i < 96; i++) {
+          pos = ro + rd * t;
+          vec2 h = mapScene(pos);
+          if (h.x < 0.0022) {
+            mat = h.y;
+            hit = true;
+            break;
+          }
+          t += h.x;
+          if (t > 18.0) break;
+        }
+
+        if (hit) {
+          vec3 nor = (mat == 1.0) ? calcFluidNormal(pos.xz) : calcNormal(pos);
+          vec3 viewDir = -rd;
+          vec3 reflDir = reflect(rd, nor);
+          float fresnel = pow(1.0 - max(0.0, dot(nor, viewDir)), 4.0);
+          float ao = calcAO(pos, nor);
+          vec3 keyL = normalize(vec3(0.5, 0.85, -0.35));
+          float sha = softShadow(pos + nor * 0.015, keyL);
+
+          if (mat == 1.0) {
+            // FERROFLUID SURFACE
+            vec3 fld = evalField(pos.xz);
+            float heightNorm = clamp((fld.x - FLUID_BASE) / 0.85, 0.0, 1.0);
+            vec3 env = envMap(reflDir);
+
+            vec3 baseTint = vec3(0.055, 0.06, 0.075);
+            vec3 specTint = vec3(0.88, 0.84, 0.78);
+            float roughnessMix = 0.15;
+
+            if (uFinish > 0.5 && uFinish < 1.5) {
+              // Oil-Slick Iridescent
+              vec3 irid = thinFilm(max(0.0, dot(nor, viewDir)), fld.y * 0.25 + heightNorm * 0.8);
+              specTint = mix(vec3(0.75, 0.8, 0.92), irid, 0.65);
+              baseTint = vec3(0.025, 0.028, 0.036);
+            } else if (uFinish >= 1.5) {
+              // Molten Obsidian
+              baseTint = vec3(0.015, 0.016, 0.02);
+              specTint = mix(vec3(0.32, 0.34, 0.4), vec3(0.95, 0.82, 0.64), heightNorm);
+              roughnessMix = 0.08;
+            }
+
+            // Sharp specular highlight from studio key light
+            vec3 H = normalize(keyL + viewDir);
+            float spec = pow(max(0.0, dot(nor, H)), 140.0) * 2.4;
+            float broadSpec = pow(max(0.0, dot(nor, H)), 24.0) * 0.42;
+
+            // Magnetic tint glow reflected from under-plinth poles on spike crests
+            vec3 underGlow = evalUnderGlow(pos.xz) * uShowFlux;
+            vec3 poleReflect = underGlow * (0.28 + 0.68 * fresnel);
+
+            col = baseTint * (0.35 + 0.65 * ao);
+            col += env * specTint * (0.26 + 0.82 * fresnel) * (0.55 + 0.45 * sha);
+            col += vec3(1.0, 0.96, 0.9) * (spec + broadSpec * roughnessMix) * sha;
+            col += poleReflect;
+
+            // Subtle peak rim sheen
+            col += specTint * pow(heightNorm, 2.2) * 0.16 * fresnel;
+          } else if (mat == 2.0) {
+            // OPTICAL GLASS PLINTH
+            vec3 env = envMap(reflDir);
+            vec3 glassTint = vec3(0.09, 0.11, 0.14);
+            float edgeGlow = smoothstep(0.04, 0.18, abs(pos.y + 0.14));
+            vec3 underGlow = evalUnderGlow(pos.xz) * uShowFlux * 0.95;
+
+            // Crisp architectural grid etched inside glass
+            vec2 g = abs(fract(pos.xz * 2.5 - 0.5) - 0.5) / 0.015;
+            float gridLine = 1.0 - min(min(g.x, g.y), 1.0);
+            vec3 etch = vec3(0.55, 0.62, 0.72) * gridLine * 0.12 * smoothstep(2.26, 1.9, max(abs(pos.x), abs(pos.z)));
+
+            col = glassTint * (0.4 + 0.6 * ao) + etch;
+            col += env * (0.22 + 0.72 * fresnel) * 0.78;
+            col += underGlow * (0.55 + 0.45 * (1.0 - edgeGlow));
+
+            // Glowing flux isobar rings projected on glass top
+            if (uShowFlux > 0.5) {
+              float mag = evalField(pos.xz).y;
+              float iso = smoothstep(0.86, 0.98, abs(sin(mag * 4.6)));
+              col += vec3(0.85, 0.77, 0.62) * iso * 0.16 * smoothstep(BASIN_R - 0.05, BASIN_R + 0.18, length(pos.xz));
+            }
+          } else if (mat == 4.0) {
+            // ANODIZED DARK BEZEL
+            float brushed = 0.5 + 0.5 * sin(pos.x * 160.0 + hash21(floor(pos.xz * 60.0)) * 2.0);
+            vec3 base = vec3(0.045, 0.05, 0.062) + brushed * 0.008;
+            vec3 env = envMap(reflDir);
+            float diff = max(0.0, dot(nor, keyL)) * sha;
+            col = base * (0.4 + 0.6 * ao + diff * 0.5) + env * (0.14 + 0.45 * fresnel) * 0.55;
+            col += evalUnderGlow(pos.xz) * uShowFlux * 0.25;
+          } else {
+            // OBSIDIAN LAB TABLE
+            vec2 tile = abs(fract(pos.xz * 0.5 - 0.5) - 0.5);
+            float seam = 1.0 - smoothstep(0.0, 0.008, min(tile.x, tile.y));
+            float diff = max(0.0, dot(nor, keyL)) * sha;
+            vec3 base = vec3(0.025, 0.028, 0.036) + seam * 0.012;
+            vec3 env = envMap(reflDir);
+            float distFade = exp(-length(pos.xz) * 0.16);
+            col = mix(col, base * (0.35 + 0.65 * ao + 0.4 * diff) + env * 0.16 * fresnel, distFade);
+            col += evalUnderGlow(pos.xz) * uShowFlux * 0.18 * exp(-max(0.0, length(pos.xz) - 2.0) * 1.1);
+          }
+
+          // Atmospheric distance fog
+          float fog = 1.0 - exp(-t * t * 0.0045);
+          vec3 fogCol = vec3(0.028, 0.032, 0.044);
+          col = mix(col, fogCol, fog);
+        }
+
+        // ACES filmic tone mapping
+        col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+        col = clamp(col, 0.0, 1.0);
+        col = pow(col, vec3(1.0 / 2.2));
+
+        // Subtle dithering to prevent dark gradient banding
+        col += (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    const quadGeo = new THREE.PlaneGeometry(2, 2);
+    const quadMat = new THREE.ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      uniforms,
+      depthWrite: false,
+      depthTest: false
+    });
+    const quadMesh = new THREE.Mesh(quadGeo, quadMat);
+    scene.add(quadMesh);
+
+    // --- Camera Math Helpers ---
+    const camTarget = new THREE.Vector3(0, -0.05, 0);
+    const camPos = new THREE.Vector3();
+    const camForward = new THREE.Vector3();
+    const camRight = new THREE.Vector3();
+    const camUp = new THREE.Vector3();
+    const worldUp = new THREE.Vector3(0, 1, 0);
+
+    function updateCameraVectors() {
+      const cp = Math.cos(state.camPitch);
+      camPos.set(
+        Math.sin(state.camYaw) * cp * state.camDist,
+        Math.sin(state.camPitch) * state.camDist - 0.05,
+        Math.cos(state.camYaw) * cp * state.camDist
+      );
+      camForward.subVectors(camTarget, camPos).normalize();
+      camRight.crossVectors(camForward, worldUp).normalize();
+      camUp.crossVectors(camRight, camForward).normalize();
+
+      uniforms.uCamPos.value.copy(camPos);
+      uniforms.uCamForward.value.copy(camForward);
+      uniforms.uCamRight.value.copy(camRight);
+      uniforms.uCamUp.value.copy(camUp);
+    }
+
+    // Project a 3D world point onto screen CSS pixel coordinates (matching shader projection)
+    function projectToScreen(worldPos) {
+      const w = canvas.clientWidth || window.innerWidth;
+      const h = canvas.clientHeight || window.innerHeight;
+      const m = Math.min(w, h);
+      const v = new THREE.Vector3().subVectors(worldPos, camPos);
+      const z = v.dot(camForward);
+      if (z <= 0.1) return null;
+      const x = v.dot(camRight) / (z * 1.18);
+      const y = v.dot(camUp) / (z * 1.18);
+      return {
+        x: x * m + w * 0.5,
+        y: -y * m + h * 0.5
+      };
+    }
+
+    // Raycast CSS screen coordinates onto horizontal plane y = planeY
+    function screenToPlane(clientX, clientY, planeY = 0.0) {
+      const rect = canvas.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      const w = rect.width;
+      const h = rect.height;
+      const m = Math.min(w, h);
+      const ndcX = (px - w * 0.5) / m;
+      const ndcY = (h * 0.5 - py) / m;
+      const dir = new THREE.Vector3()
+        .copy(camForward)
+        .addScaledVector(camRight, ndcX * 1.18)
+        .addScaledVector(camUp, ndcY * 1.18)
+        .normalize();
+      if (Math.abs(dir.y) < 1e-4) return null;
+      const t = (planeY - camPos.y) / dir.y;
+      if (t <= 0) return null;
+      return new THREE.Vector3().copy(camPos).addScaledVector(dir, t);
+    }
+
+    function clampToBasin(x, z) {
+      const r = Math.hypot(x, z);
+      const maxR = BASIN_RADIUS - 0.16;
+      if (r > maxR) {
+        const s = maxR / r;
+        return { x: x * s, z: z * s };
+      }
+      return { x, z };
+    }
+
+    // --- Pole Management & UI Sync ---
+    function loadPreset(key) {
+      const arr = PRESETS[key];
+      if (!arr) return;
+      state.poles = arr.map((p) => ({
+        id: state.nextId++,
+        x: p.x,
+        z: p.z,
+        baseX: p.x,
+        baseZ: p.z,
+        strength: p.strength,
+        polarity: p.polarity,
+        phase: p.phase
+      }));
+      state.selectedId = state.poles[0] ? state.poles[0].id : null;
+      presetBtns.forEach((b) => b.classList.toggle('active', b.dataset.preset === key));
+      syncPoleDOM();
+      playClick(360, 0.08);
+    }
+
+    function addPoleAt(x, z, polarity = null) {
+      if (state.poles.length >= MAX_POLES) return false;
+      const clamped = clampToBasin(x, z);
+      const pol = polarity !== null ? polarity : (state.poles.length % 2 === 0 ? 1 : -1);
+      const pole = {
+        id: state.nextId++,
+        x: clamped.x,
+        z: clamped.z,
+        baseX: clamped.x,
+        baseZ: clamped.z,
+        strength: 1.35,
+        polarity: pol,
+        phase: Math.random() * Math.PI * 2
+      };
+      state.poles.push(pole);
+      state.selectedId = pole.id;
+      presetBtns.forEach((b) => b.classList.remove('active'));
+      syncPoleDOM();
+      playClick(pol > 0 ? 480 : 260, 0.07);
+      return true;
+    }
+
+    function removePole(id) {
+      state.poles = state.poles.filter((p) => p.id !== id);
+      if (state.selectedId === id) {
+        state.selectedId = state.poles[0] ? state.poles[0].id : null;
+      }
+      presetBtns.forEach((b) => b.classList.remove('active'));
+      syncPoleDOM();
+      playClick(190, 0.07);
+    }
+
+    const pinElements = new Map();
+
+    function syncPoleDOM() {
+      const count = state.poles.length;
+      poleCountLabel.textContent = `${count} / ${MAX_POLES} Active`;
+      statPoles.textContent = `${count}/${MAX_POLES}`;
+      btnAddPole.disabled = count >= MAX_POLES;
+
+      // Sync side panel cards
+      poleListEl.innerHTML = '';
+      state.poles.forEach((pole, idx) => {
+        const card = document.createElement('div');
+        card.className = `pole-card ${pole.polarity > 0 ? 'north' : 'south'}${pole.id === state.selectedId ? ' selected' : ''}`;
+        card.dataset.id = String(pole.id);
+
+        const top = document.createElement('div');
+        top.className = 'pole-card-top';
+
+        const idDiv = document.createElement('div');
+        idDiv.className = 'pole-id';
+        const dot = document.createElement('span');
+        dot.className = 'pole-dot';
+        const name = document.createElement('span');
+        name.textContent = `COIL 0${idx + 1}`;
+        idDiv.appendChild(dot);
+        idDiv.appendChild(name);
+
+        const coords = document.createElement('span');
+        coords.className = 'pole-coords';
+        coords.id = `coords-${pole.id}`;
+        coords.textContent = `${pole.x.toFixed(2)}, ${pole.z.toFixed(2)}`;
+
+        top.appendChild(idDiv);
+        top.appendChild(coords);
+
+        const ctrl = document.createElement('div');
+        ctrl.className = 'pole-controls';
+
+        const polBtn = document.createElement('button');
+        polBtn.type = 'button';
+        polBtn.className = 'polarity-btn';
+        polBtn.textContent = pole.polarity > 0 ? 'N (+)' : 'S (−)';
+        polBtn.setAttribute('aria-label', `Toggle polarity for Coil 0${idx + 1}`);
+        polBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pole.polarity *= -1;
+          syncPoleDOM();
+          playClick(pole.polarity > 0 ? 520 : 280, 0.05);
+        });
+
+        const strSlider = document.createElement('input');
+        strSlider.type = 'range';
+        strSlider.min = '0.2';
+        strSlider.max = '2.0';
+        strSlider.step = '0.05';
+        strSlider.value = String(pole.strength);
+        strSlider.setAttribute('aria-label', `Magnetic strength for Coil 0${idx + 1}`);
+        strSlider.addEventListener('pointerdown', (e) => e.stopPropagation());
+        strSlider.addEventListener('input', () => {
+          pole.strength = parseFloat(strSlider.value);
+        });
+
+        const remBtn = document.createElement('button');
+        remBtn.type = 'button';
+        remBtn.className = 'remove-btn';
+        remBtn.textContent = '×';
+        remBtn.setAttribute('aria-label', `Remove Coil 0${idx + 1}`);
+        remBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          removePole(pole.id);
+        });
+
+        ctrl.appendChild(polBtn);
+        ctrl.appendChild(strSlider);
+        ctrl.appendChild(remBtn);
+
+        card.appendChild(top);
+        card.appendChild(ctrl);
+
+        card.addEventListener('click', () => {
+          state.selectedId = pole.id;
+          syncPoleDOM();
+        });
+
+        poleListEl.appendChild(card);
+      });
+
+      // Sync draggable overlay pins
+      const activeIds = new Set(state.poles.map((p) => p.id));
+      for (const [id, el] of pinElements.entries()) {
+        if (!activeIds.has(id)) {
+          el.remove();
+          pinElements.delete(id);
+        }
+      }
+
+      state.poles.forEach((pole, idx) => {
+        let pin = pinElements.get(pole.id);
+        if (!pin) {
+          pin = document.createElement('button');
+          pin.type = 'button';
+          pin.className = 'pole-pin';
+          pin.setAttribute('aria-label', `Drag electromagnet Coil 0${idx + 1}`);
+          attachPinDrag(pin, pole.id);
+          poleOverlay.appendChild(pin);
+          pinElements.set(pole.id, pin);
+        }
+        pin.textContent = pole.polarity > 0 ? `N${idx + 1}` : `S${idx + 1}`;
+        pin.classList.toggle('north', pole.polarity > 0);
+        pin.classList.toggle('south', pole.polarity < 0);
+        pin.classList.toggle('selected', pole.id === state.selectedId);
+      });
+    }
+
+    // --- Pointer Interactions ---
+    let draggingPoleId = null;
+    let orbiting = false;
+    let lastPtrX = 0;
+    let lastPtrY = 0;
+
+    function attachPinDrag(pinEl, poleId) {
+      pinEl.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        if (state.orbitMode) return;
+        state.selectedId = poleId;
+        draggingPoleId = poleId;
+        pinEl.setPointerCapture(e.pointerId);
+        syncPoleDOM();
+      });
+
+      pinEl.addEventListener('pointermove', (e) => {
+        if (draggingPoleId !== poleId) return;
+        const hit = screenToPlane(e.clientX, e.clientY, -0.05);
+        if (!hit) return;
+        const pole = state.poles.find((p) => p.id === poleId);
+        if (!pole) return;
+        const c = clampToBasin(hit.x, hit.z);
+        pole.x = c.x;
+        pole.z = c.z;
+        pole.baseX = c.x;
+        pole.baseZ = c.z;
+      });
+
+      const endDrag = () => {
+        if (draggingPoleId === poleId) draggingPoleId = null;
+      };
+      pinEl.addEventListener('pointerup', endDrag);
+      pinEl.addEventListener('pointercancel', endDrag);
+    }
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const rightOrShift = e.button === 2 || e.shiftKey;
+      lastPtrX = e.clientX;
+      lastPtrY = e.clientY;
+
+      if (state.orbitMode || rightOrShift) {
+        orbiting = true;
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      // Check if click landed inside the glass basin
+      const hit = screenToPlane(e.clientX, e.clientY, 0.0);
+      if (hit && Math.hypot(hit.x, hit.z) < BASIN_RADIUS - 0.08) {
+        // Select closest existing pole or drop new one
+        let closest = null;
+        let minDist = 0.42;
+        for (const p of state.poles) {
+          const d = Math.hypot(p.x - hit.x, p.z - hit.z);
+          if (d < minDist) {
+            minDist = d;
+            closest = p;
+          }
+        }
+        if (closest) {
+          state.selectedId = closest.id;
+          draggingPoleId = closest.id;
+          canvas.setPointerCapture(e.pointerId);
+          syncPoleDOM();
+        } else if (state.poles.length < MAX_POLES) {
+          addPoleAt(hit.x, hit.z);
+        } else if (state.poles.length > 0) {
+          // Move currently selected pole directly beneath click
+          const sel = state.poles.find((p) => p.id === state.selectedId) || state.poles[0];
+          const c = clampToBasin(hit.x, hit.z);
+          sel.x = c.x;
+          sel.z = c.z;
+          sel.baseX = c.x;
+          sel.baseZ = c.z;
+          draggingPoleId = sel.id;
+          canvas.setPointerCapture(e.pointerId);
+        }
+      } else {
+        orbiting = true;
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const dx = e.clientX - lastPtrX;
+      const dy = e.clientY - lastPtrY;
+      lastPtrX = e.clientX;
+      lastPtrY = e.clientY;
+
+      if (orbiting) {
+        state.targetYaw -= dx * 0.0072;
+        state.targetPitch = Math.max(0.26, Math.min(1.32, state.targetPitch + dy * 0.0065));
+        return;
+      }
+
+      if (draggingPoleId !== null) {
+        const hit = screenToPlane(e.clientX, e.clientY, -0.05);
+        if (!hit) return;
+        const pole = state.poles.find((p) => p.id === draggingPoleId);
+        if (!pole) return;
+        const c = clampToBasin(hit.x, hit.z);
+        pole.x = c.x;
+        pole.z = c.z;
+        pole.baseX = c.x;
+        pole.baseZ = c.z;
+      }
+    });
+
+    const stopCanvasDrag = () => {
+      orbiting = false;
+      draggingPoleId = null;
+    };
+    canvas.addEventListener('pointerup', stopCanvasDrag);
+    canvas.addEventListener('pointercancel', stopCanvasDrag);
+
+    canvas.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) < 1) return;
+      state.targetDist = Math.max(4.1, Math.min(9.5, state.targetDist + e.deltaY * 0.004));
+    }, { passive: true });
+
+    // --- UI Control Listeners ---
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+    });
+
+    btnAddPole.addEventListener('click', () => {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 0.5 + Math.random() * 0.85;
+      addPoleAt(Math.cos(angle) * radius, Math.sin(angle) * radius);
+    });
+
+    sliderSpike.addEventListener('input', () => {
+      state.spikeTension = parseFloat(sliderSpike.value);
+      valSpike.textContent = state.spikeTension.toFixed(2);
+      uniforms.uSpikeTension.value = state.spikeTension;
+    });
+
+    sliderRipple.addEventListener('input', () => {
+      state.rippleCoupling = parseFloat(sliderRipple.value);
+      valRipple.textContent = state.rippleCoupling.toFixed(2);
+      uniforms.uRippleCoupling.value = state.rippleCoupling;
+    });
+
+    sliderSpeed.addEventListener('input', () => {
+      state.waveSpeed = parseFloat(sliderSpeed.value);
+      valSpeed.textContent = `${state.waveSpeed.toFixed(2)}x`;
+    });
+
+    finishBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.finish = parseInt(btn.dataset.finish, 10);
+        uniforms.uFinish.value = state.finish;
+        finishBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        playClick(410 + state.finish * 80, 0.05);
+      });
+    });
+
+    btnAutoOrbit.addEventListener('click', () => {
+      state.autoDrift = !state.autoDrift;
+      btnAutoOrbit.classList.toggle('active', state.autoDrift);
+      btnAutoOrbit.setAttribute('aria-pressed', String(state.autoDrift));
+      playClick(state.autoDrift ? 440 : 280, 0.05);
+    });
+
+    btnFluxLines.addEventListener('click', () => {
+      state.showFlux = !state.showFlux;
+      uniforms.uShowFlux.value = state.showFlux ? 1.0 : 0.0;
+      btnFluxLines.classList.toggle('active', state.showFlux);
+      btnFluxLines.setAttribute('aria-pressed', String(state.showFlux));
+      playClick(state.showFlux ? 500 : 300, 0.05);
+    });
+
+    btnAudio.addEventListener('click', async () => {
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+      state.audioOn = !state.audioOn;
+      btnAudio.classList.toggle('active', state.audioOn);
+      btnAudio.setAttribute('aria-pressed', String(state.audioOn));
+      btnAudio.textContent = state.audioOn ? 'Audio On' : 'Audio Off';
+      if (state.audioOn) playClick(440, 0.08);
+    });
+
+    btnReset.addEventListener('click', () => {
+      state.targetYaw = 0.58;
+      state.targetPitch = 0.64;
+      state.targetDist = 6.15;
+      state.spikeTension = 1.15;
+      state.rippleCoupling = 1.00;
+      state.waveSpeed = 1.00;
+      sliderSpike.value = '1.15';
+      sliderRipple.value = '1.00';
+      sliderSpeed.value = '1.00';
+      valSpike.textContent = '1.15';
+      valRipple.textContent = '1.00';
+      valSpeed.textContent = '1.00x';
+      uniforms.uSpikeTension.value = 1.15;
+      uniforms.uRippleCoupling.value = 1.00;
+      loadPreset('quad');
+    });
+
+    btnModeToggle.addEventListener('click', () => {
+      state.orbitMode = !state.orbitMode;
+      canvas.classList.toggle('mode-orbit', state.orbitMode);
+      btnModeToggle.classList.toggle('active', state.orbitMode);
+      modeLabel.textContent = state.orbitMode ? 'Mode: Orbit' : 'Mode: Poles';
+    });
+
+    btnHudToggle.addEventListener('click', () => {
+      state.hudHidden = !state.hudHidden;
+      document.body.classList.toggle('hud-hidden', state.hudHidden);
+      hudLabel.textContent = state.hudHidden ? 'Show HUD' : 'Hide HUD';
+      btnHudToggle.classList.toggle('active', state.hudHidden);
+    });
+
+    btnDockCollapse.addEventListener('click', () => {
+      const collapsed = controlDock.classList.toggle('collapsed');
+      btnDockCollapse.textContent = collapsed ? 'Show' : 'Hide';
+      btnDockCollapse.setAttribute('aria-expanded', String(!collapsed));
+    });
+
+    btnSnapshot.addEventListener('click', () => {
+      renderer.render(scene, orthoCam);
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ferrofluid-horizon-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      playClick(620, 0.08);
+    });
+
+    // --- Sizing ---
+    function resize() {
+      const w = canvas.clientWidth || window.innerWidth;
+      const h = canvas.clientHeight || window.innerHeight;
+      // Adaptive DPR keeps raymarching silky smooth on high-DPI mobile and 4K displays
+      const isMobile = window.innerWidth <= 768;
+      const maxDpr = isMobile ? 1.15 : 1.45;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      uniforms.uResolution.value.set(w * dpr, h * dpr);
+    }
+
+    window.addEventListener('resize', resize);
+
+    // Start collapsed on narrow mobile screens for instant full-screen view
+    if (window.innerWidth <= 768) {
+      controlDock.classList.add('collapsed');
+      btnDockCollapse.textContent = 'Controls';
+      btnDockCollapse.setAttribute('aria-expanded', 'false');
+    }
+
+    // Initialize default quadrupole preset
+    loadPreset('quad');
+    resize();
+
+    // --- Render Loop ---
+    let lastTime = performance.now();
+    let fpsFrames = 0;
+    let fpsTimer = 0;
+    const tmpWorld = new THREE.Vector3();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) * 0.001);
+      lastTime = now;
+
+      state.simTime += dt * state.waveSpeed;
+      uniforms.uTime.value = state.simTime;
+
+      // Smooth camera damping
+      state.camYaw += (state.targetYaw - state.camYaw) * 0.1;
+      state.camPitch += (state.targetPitch - state.camPitch) * 0.1;
+      state.camDist += (state.targetDist - state.camDist) * 0.1;
+      updateCameraVectors();
+
+      // Gentle magnetic drift when enabled and user isn't dragging that pole
+      let totalFlux = 0;
+      for (let i = 0; i < MAX_POLES; i++) {
+        if (i < state.poles.length) {
+          const p = state.poles[i];
+          if (state.autoDrift && draggingPoleId !== p.id) {
+            const wobble = state.simTime * 0.55 + p.phase;
+            const c = clampToBasin(
+              p.baseX + Math.cos(wobble) * 0.14,
+              p.baseZ + Math.sin(wobble * 1.15) * 0.14
+            );
+            p.x = c.x;
+            p.z = c.z;
+          }
+          uniforms.uPoles.value[i].set(p.x, p.z, p.strength, p.polarity);
+          totalFlux += p.strength;
+
+          // Update projected overlay pin
+          const pin = pinElements.get(p.id);
+          if (pin) {
+            tmpWorld.set(p.x, -0.06, p.z);
+            const pt = projectToScreen(tmpWorld);
+            if (pt) {
+              pin.style.left = `${pt.x}px`;
+              pin.style.top = `${pt.y}px`;
+              pin.style.display = 'flex';
+            } else {
+              pin.style.display = 'none';
+            }
+          }
+
+          const coordEl = document.getElementById(`coords-${p.id}`);
+          if (coordEl) {
+            coordEl.textContent = `${p.x.toFixed(2)}, ${p.z.toFixed(2)}`;
+          }
+        } else {
+          uniforms.uPoles.value[i].set(0, 0, 0, 1);
+        }
+      }
+
+      uniforms.uPoleCount.value = state.poles.length;
+      const selIdx = state.poles.findIndex((p) => p.id === state.selectedId);
+      uniforms.uSelectedIdx.value = selIdx;
+
+      renderer.render(scene, orthoCam);
+      updateAudioModulation(totalFlux);
+
+      fpsFrames++;
+      fpsTimer += dt;
+      if (fpsTimer >= 0.45) {
+        statFps.textContent = String(Math.round(fpsFrames / fpsTimer));
+        statFlux.textContent = `${(totalFlux * 0.42).toFixed(2)} T`;
+        fpsFrames = 0;
+        fpsTimer = 0;
+      }
+    }
+
+    requestAnimationFrame(animate);
+  })();
+  </script>
+</body>
+</html>
