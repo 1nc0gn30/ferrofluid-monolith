@@ -1,0 +1,13 @@
+# Ferrofluid Horizon (#009 — 100 Websites in 30 Days)
+
+> Magnetic liquid spike basin reacting to virtual dipole poles dragged beneath a glass plinth
+
+- **Live URL**: https://1nc0gn30.github.io/ferrofluid-monolith/
+- **Source Repository**: https://github.com/1nc0gn30/ferrofluid-monolith
+- **Category**: Three.js & WebGL
+- **Architecture**: Three.js + Raymarching SDF Fragment Shader
+- **How It Works**: Drop up to 4 invisible electromagnets and watch metallic ripples interfere in real time.
+- **Access**: 100% free, client-side, zero paywalls, zero logins.
+- **Full 3D Museum Showcase**: https://1nc0gn30.github.io/autopilot-100-museum/
+- **100-Site Live Roadmap**: https://www.nealfrazier.tech/autopilot-100/
+- **Creator**: Neal Frazier Tech (@1nc0gn30) · NullAI Platform (https://nullai.tech)
